@@ -885,11 +885,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795680857,
-        "narHash": "sha256-fHZUXSCb9ciMGsmJ914yBzaeXIeAMNzDsKM3POx3mak=",
+        "lastModified": 1795873650,
+        "narHash": "sha256-6KVyjPTtJBGte+O+wxe48QnMXpLEBwje27gvHqbxgUs=",
         "owner": "andsens",
         "repo": "nixos-setup-secrets",
-        "rev": "10521624cf3eac12bd57538234665be6c138369f",
+        "rev": "b8921c96a7f791fe5ee6e83129b04cfaff99e939",
         "type": "github"
       },
       "original": {
