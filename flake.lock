@@ -142,11 +142,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795387576,
-        "narHash": "sha256-JNr/tSrTe+DqD1cgZHHQXo82vplsHEqL4wBXo8IUTxo=",
+        "lastModified": 1795690694,
+        "narHash": "sha256-9QjYnidlKg7EtcPkr07D3epP7I1WuVBfA5nk47+I5dc=",
         "owner": "nixos",
         "repo": "nixos-hardware",
-        "rev": "428be44435e0e5fc41f456e48061739932504e29",
+        "rev": "ec39df522f291a1da3bee80d3ff67d99c57a17b0",
         "type": "github"
       },
       "original": {
@@ -677,16 +677,16 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1795258312,
-        "narHash": "sha256-IEuDsf80ubivfpidbRsIm30HVo7PZIdZt1stRsbaY4Y=",
+        "lastModified": 1795925868,
+        "narHash": "sha256-goWatB2okBx/aT52TMG8Q/0k4Jjer+90eTsmaKylD9s=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "94c3211b0ee8ba969a3f12eb4aff8ba0f72971dd",
+        "rev": "113c61690ba6e41a3ad5d24e97c0e34f87667543",
         "type": "github"
       },
       "original": {
         "owner": "NixOS",
-        "ref": "nixos-26.05",
+        "ref": "nixos-26.11",
         "repo": "nixpkgs",
         "type": "github"
       }
@@ -856,11 +856,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795003401,
-        "narHash": "sha256-5ZMxuQPJCakkoh2J+lgCZaoQEFp2AiASMMgslByZQXM=",
+        "lastModified": 1795608066,
+        "narHash": "sha256-/6K7Kt2luy4Qx8jm4EVWt1Ca29oLStgb81rGIBEOnMo=",
         "owner": "andsens",
         "repo": "nixos-sbfde",
-        "rev": "a24acb24c75cfd0404c4da3c3bb6df4e6affe311",
+        "rev": "4c87efc757020fc46df929671fba232744da5e5a",
         "type": "github"
       },
       "original": {
