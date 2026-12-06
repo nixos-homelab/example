@@ -879,11 +879,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796594889,
-        "narHash": "sha256-E9zvV6iPdlr8wPQVeRFRujXFzAIpmhUwVo1p3lWiw/I=",
+        "lastModified": 1796595398,
+        "narHash": "sha256-JJiBQ3BUsvM7snnWZXSifMGZSMKHamsskaLWQkgrW+4=",
         "owner": "andsens",
         "repo": "nixos-sbfde",
-        "rev": "24523951c2a3402d4164722e46a009a44b842c03",
+        "rev": "63e124da1a0b00ba32001a30695b411ed2769d0d",
         "type": "github"
       },
       "original": {

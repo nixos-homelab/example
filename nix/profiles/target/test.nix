@@ -1,9 +1,9 @@
 { ... }:
 { ... }:
 {
-  # The test instances of the NAS, logged in to with the password "test"
+  # The test instances of the NAS, logged in to as admin with the password "test".
+  # root needs nothing: the NixOS test driver gives it an empty password.
   config.users.users = {
-    root.password = "test";
     admin = {
       password = "test";
       hashedPasswordFile = null;
