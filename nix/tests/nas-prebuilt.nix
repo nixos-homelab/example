@@ -30,6 +30,9 @@ in
     smartctl-exporter.enable = lib.mkForce false;
     zfs-exporter.enable = lib.mkForce false;
   };
+  # The driver gives root an empty hashedPasswordFile; the password of the target profile, for the VM runners, would
+  # sit next to it
+  nodes.nas.users.users.root.password = lib.mkForce null;
   # A guest that panics stops petting the watchdog and QEMU powers it off, which fails the test at once; without it the
   # driver waits on the dead guest until the job's timeout
   nodes.nas.boot.kernelModules = [ "i6300esb" ];
