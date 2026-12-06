@@ -10,7 +10,6 @@
   config = {
     boot = {
       loader.timeout = 0;
-      initrd.systemd.enable = true;
       loader.systemd-boot.configurationLimit = 120;
       lanzaboote.bootCounting.initialTries = 3;
     };
@@ -35,7 +34,7 @@
     services = {
       resolved.enable = true;
       avahi.enable = true;
-      avahi.publish.enable = true;
+      avahi.settings.publish.disable-publishing = false;
       openssh = {
         enable = true;
         settings = {
