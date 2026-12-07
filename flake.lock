@@ -187,11 +187,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796596319,
-        "narHash": "sha256-pFL+eBQV0gMjSChysJJ7hRmV9k9X/nSG9F2BDfbFFCs=",
+        "lastModified": 1796667137,
+        "narHash": "sha256-vsrcT0x3oAFPDEgpM0XN0Fm1iYL+5TJdvnc792u0+f8=",
         "owner": "nixos-homelab",
         "repo": "development",
-        "rev": "e3ba8635cdcad694e055b704a4db9ef0abbf31f6",
+        "rev": "70d6d3fda5e4fa4d1b3e607b01ff0d9d5688d394",
         "type": "github"
       },
       "original": {
@@ -908,11 +908,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796594936,
-        "narHash": "sha256-UnEGo89eLO28RsrvyMoU4N0Rq6rkHm3ptd74DVZ6MJ0=",
+        "lastModified": 1796667462,
+        "narHash": "sha256-4G7eXJqUDw7wMTxh3QN44Kjd9sv9QyaygxVFAKzObyA=",
         "owner": "andsens",
         "repo": "nixos-setup-secrets",
-        "rev": "bfa535f7e6b91a404c824588afc8210877b1b96c",
+        "rev": "7fe9bdd6b55aeccf405e3d1ef07e9de1eb7838bc",
         "type": "github"
       },
       "original": {
