@@ -187,11 +187,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796667137,
-        "narHash": "sha256-vsrcT0x3oAFPDEgpM0XN0Fm1iYL+5TJdvnc792u0+f8=",
+        "lastModified": 1796846508,
+        "narHash": "sha256-4KHMymWea6ULtuMc4QLiIHrU8Tg6jPDuxIwgS0Icx24=",
         "owner": "nixos-homelab",
         "repo": "development",
-        "rev": "70d6d3fda5e4fa4d1b3e607b01ff0d9d5688d394",
+        "rev": "7e2a897f60311a57da3cda6c1574a787223445a1",
         "type": "github"
       },
       "original": {
@@ -264,6 +264,9 @@
         "flake-parts": [
           "flake-parts"
         ],
+        "homelab-development": [
+          "homelab-development"
+        ],
         "homelab-monitoring": [
           "homelab-monitoring"
         ],
@@ -287,11 +290,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796600364,
-        "narHash": "sha256-xzNUcME3LjBs1putXjUgkKw3rxYvEbbDoDU1jS6hXWA=",
+        "lastModified": 1796846574,
+        "narHash": "sha256-rvXYIS4KhEsihnORdRrMEv2buG/3oUBkeahgqDumpw4=",
         "owner": "nixos-homelab",
         "repo": "finance",
-        "rev": "75a79f9296208d7b5d6a1730da5bd8e51b13c564",
+        "rev": "78fa9fe1d8eb3ec27d36d3aeba3eb315c685d288",
         "type": "github"
       },
       "original": {
@@ -355,6 +358,9 @@
         "flake-parts": [
           "flake-parts"
         ],
+        "homelab-development": [
+          "homelab-development"
+        ],
         "homelab-shared": [
           "homelab-shared"
         ],
@@ -375,11 +381,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796594898,
-        "narHash": "sha256-Zrz+0M753cVACz/0afbl/vnVvMr1pQy5LWNsFgBscMM=",
+        "lastModified": 1796846554,
+        "narHash": "sha256-KE7H+zH58ssQKecapqyFOe++c2Axml7NlhGKfJ9HlPQ=",
         "owner": "nixos-homelab",
         "repo": "monitoring",
-        "rev": "feb29db606e294535493f5185eefbb7511027107",
+        "rev": "826e9763f18c22b2f2aaa4f4796df78e38f67958",
         "type": "github"
       },
       "original": {

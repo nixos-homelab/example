@@ -94,6 +94,7 @@
       inputs.homelab-storage.follows = "homelab-storage";
       inputs.kube-generators.follows = "kube-generators";
       inputs.docs.follows = "docs";
+      inputs.homelab-development.follows = "homelab-development";
     };
     homelab-finance = {
       url = "github:nixos-homelab/finance";
@@ -106,6 +107,7 @@
       inputs.kube-generators.follows = "kube-generators";
       inputs.docs.follows = "docs";
       inputs.homelab-monitoring.follows = "homelab-monitoring";
+      inputs.homelab-development.follows = "homelab-development";
     };
     homelab-networking = {
       url = "github:nixos-homelab/networking";
