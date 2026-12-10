@@ -9,10 +9,9 @@ on:
 permissions:
   contents: read
 
-# A newer push to a pull request cancels the run of the older one; runs on main all finish
 concurrency:
   group: check-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
   # Everything the checks need, and the checks but the VM tests; then the VM tests in a job of their own, each within its
