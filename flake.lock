@@ -733,11 +733,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796594966,
-        "narHash": "sha256-p0+shEB0AlhxH7RwrrVJdQoY9JP9e71IaVsTT9XyUxQ=",
+        "lastModified": 1796666048,
+        "narHash": "sha256-DZcEYd6KEnHLToXG/P15idjF99B/HLQ85HcbofQPAb8=",
         "owner": "andsens",
         "repo": "nixos-openzfs",
-        "rev": "e75fb73141e2363671544cb883d0e32f1dfb905b",
+        "rev": "b79f3ce5f9502f56e24e8725ad6319d79f8f37b6",
         "type": "github"
       },
       "original": {
