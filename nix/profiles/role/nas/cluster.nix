@@ -27,6 +27,7 @@ in
           };
         in
         {
+          enable = true;
           acme-staging-issuer = { inherit webhook-config; };
           acme-production-issuer = { inherit webhook-config; };
         };
