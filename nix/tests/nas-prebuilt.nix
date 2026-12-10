@@ -42,10 +42,18 @@ in
   nodes.nas.setup-secrets.testing = true;
   # Plex never becomes available in the VM, and the test expects its API key to fail. As configured, each setup-secrets
   # run waits for its rollout 6 times over, about 10 minutes, before it gives up
-  nodes.nas.setup-secrets.sources.PLEX_API_KEY = {
+  nodes.nas.setup-secrets.sources = {
+    PLEX_API_KEY = {
+      retries = lib.mkForce 0;
+      timeout = lib.mkForce "10s";
+    };
+  }
+  # The servarr apps start once the first run has made their databases, and that run waited on their rollouts the same
+  # way, for minutes. Up, they answer in seconds, which is all the later runs need
+  // lib.genAttrs [ "PROWLARR_API_KEY" "RADARR_API_KEY" "SABNZBD_API_KEY" "SONARR_API_KEY" ] (_: {
     retries = lib.mkForce 0;
-    timeout = lib.mkForce "10s";
-  };
+    timeout = lib.mkForce "30s";
+  });
   # A client of the forge for the Forgejo subtest
   nodes.nas.environment.systemPackages = [ hostPkgs.git ];
   # The disks of the pools last only as long as the test, so QEMU skips the flushes of ZFS and containerd

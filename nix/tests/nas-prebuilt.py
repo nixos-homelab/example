@@ -29,6 +29,30 @@ def check_pools():
             assert got == f"{pool}/{child}", (child, got)
 
 
+# Plex never becomes available here (see expected_down), so its API key, read from the workload, can't be fetched
+PLEX_KEY = frozenset({"PLEX_API_KEY"})
+# The servarr apps wait for their databases, which the first runs make, so their keys may not be readable yet
+SERVARR_KEYS = frozenset({"PROWLARR_API_KEY", "RADARR_API_KEY", "SABNZBD_API_KEY", "SONARR_API_KEY"})
+
+
+def setup_secrets(waiting_for=PLEX_KEY):
+    """setup-secrets --auto, failing on anything but secrets in waiting_for that couldn't be fetched, and the
+    destinations skipped for them; a destination whose own command fails always fails"""
+    status, out = nas.execute("setup-secrets --auto 2>&1")
+    if status == 0:
+        return
+    failed = re.search(r"ERROR Failed (?:fetching (?P<fetching>[^;\n]*))?(?:; )?(?:storing (?P<storing>[^\n]*))?", out)
+    assert failed, out
+    fetching = set(filter(None, (failed["fetching"] or "").split(", ")))
+    storing = set(filter(None, (failed["storing"] or "").split(", ")))
+    assert fetching <= waiting_for, f"setup-secrets failed fetching {sorted(fetching - waiting_for)}:\n{out}"
+    for dest in storing:
+        skipped_for = set(re.findall(rf'^{re.escape(dest)}: No value for required secret "(\w+)", skipping$', out, re.M))
+        assert skipped_for and skipped_for <= waiting_for and f"{dest}: Storing secret failed" not in out, (
+            f"setup-secrets failed storing {dest}:\n{out}"
+        )
+
+
 boot_prebuilt(nas)
 # The clients boot while k3s comes up; the first to use them is the firewall subtest
 lan.start()
@@ -52,6 +76,33 @@ with subtest("k3s: the node comes up dual-stack and Ready"):
     )
     # Both families, which k3s only takes with a global IPv6 address on the node
     nas.succeed(f"{node}='{{.spec.podCIDRs}}' | grep -q :")
+
+# The prebuilt VM doesn't enable setup-secrets' units; the NAS runs them on every deploy and boot. The first run as soon
+# as the node is Ready, and docs' certificate from a self-signed issuer, as its ACME issuer can't be reached from the VM:
+# the pods that wait for those Secrets come up while the subtests below wait on the network, instead of waiting on the
+# kubelet's retries after them
+# Grafana's is off with the monitoring stack, see nas-prebuilt.nix
+users = ["forgejo", "ghostfolio", "immich", "prowlarr", "radarr", "sonarr"]
+for ns in ["postgresql", *users]:
+    nas.wait_until_succeeds(f"k3s kubectl get namespace {ns}", timeout=600)
+setup_secrets(PLEX_KEY | SERVARR_KEYS)
+secret = "k3s kubectl -n {} get secret {} -o jsonpath='{{.data.password}}' | base64 -d"
+first = nas.succeed(secret.format("postgresql", "postgres-password"))
+jwt = "k3s kubectl -n ghostfolio get secret ghostfolio-secrets -o jsonpath='{.data.JWT_SECRET_KEY}'"
+first_jwt = nas.succeed(jwt)
+assert first_jwt, "setup-secrets generated no ghostfolio-secrets"
+selfsigned = (
+    "k3s kubectl apply -f - <<'EOF'\n"
+    "apiVersion: cert-manager.io/v1\nkind: ClusterIssuer\nmetadata: {name: selfsigned}\nspec: {selfSigned: {}}\n"
+    "EOF"
+)
+docs_issuer = (
+    "k3s kubectl -n docs patch certificate docs --type=merge -p '{\"spec\":{\"issuerRef\":{\"name\":\"selfsigned\"}}}'"
+)
+nas.wait_until_succeeds("k3s kubectl -n docs get certificate docs", timeout=600)
+# cert-manager's webhook admits them once it's up
+nas.wait_until_succeeds(selfsigned, timeout=600)
+nas.wait_until_succeeds(docs_issuer, timeout=600)
 
 with subtest("networking: the host firewall opens the global ports to the LAN only, privacy-vpn's to any source"):
     ip = nas.succeed("ip -4 -o addr show eth1 | awk '{print $4}' | cut -d/ -f1").strip()
@@ -91,45 +142,10 @@ with subtest("storage: the NFS exports admit loopback only"):
     nas.succeed("mkdir -p /tmp/nfs && mount -t nfs 127.0.0.2:/mnt/cluster/data /tmp/nfs && umount /tmp/nfs")
     nas.fail(f"timeout 60 mount -t nfs {ip}:/mnt/cluster/data /tmp/nfs")
 
-# Plex never becomes available here (see expected_down), so its API key, read from the workload, can't be fetched
-PLEX_KEY = frozenset({"PLEX_API_KEY"})
-# The servarr apps wait for their databases, which the first runs make, so their keys may not be readable yet
-SERVARR_KEYS = frozenset({"PROWLARR_API_KEY", "RADARR_API_KEY", "SABNZBD_API_KEY", "SONARR_API_KEY"})
-
-
-def setup_secrets(waiting_for=PLEX_KEY):
-    """setup-secrets --auto, failing on anything but secrets in waiting_for that couldn't be fetched, and the
-    destinations skipped for them; a destination whose own command fails always fails"""
-    status, out = nas.execute("setup-secrets --auto 2>&1")
-    if status == 0:
-        return
-    failed = re.search(r"ERROR Failed (?:fetching (?P<fetching>[^;\n]*))?(?:; )?(?:storing (?P<storing>[^\n]*))?", out)
-    assert failed, out
-    fetching = set(filter(None, (failed["fetching"] or "").split(", ")))
-    storing = set(filter(None, (failed["storing"] or "").split(", ")))
-    assert fetching <= waiting_for, f"setup-secrets failed fetching {sorted(fetching - waiting_for)}:\n{out}"
-    for dest in storing:
-        skipped_for = set(re.findall(rf'^{re.escape(dest)}: No value for required secret "(\w+)", skipping$', out, re.M))
-        assert skipped_for and skipped_for <= waiting_for and f"{dest}: Storing secret failed" not in out, (
-            f"setup-secrets failed storing {dest}:\n{out}"
-        )
-
-
 with subtest("apps: the apps get their PostgreSQL passwords and databases, log in and hold their schemas"):
     pg = "k3s kubectl -n postgresql"
-    # Grafana's is off with the monitoring stack, see nas-prebuilt.nix
-    users = ["forgejo", "ghostfolio", "immich", "prowlarr", "radarr", "sonarr"]
     # Each with a second database of the same user, for its log
     servarr = ["prowlarr", "radarr", "sonarr"]
-    for ns in ["postgresql", *users]:
-        nas.wait_until_succeeds(f"k3s kubectl get namespace {ns}", timeout=600)
-    # The prebuilt VM doesn't enable setup-secrets' units; the NAS runs them on every deploy and boot
-    setup_secrets(PLEX_KEY | SERVARR_KEYS)
-    secret = "k3s kubectl -n {} get secret {} -o jsonpath='{{.data.password}}' | base64 -d"
-    first = nas.succeed(secret.format("postgresql", "postgres-password"))
-    jwt = "k3s kubectl -n ghostfolio get secret ghostfolio-secrets -o jsonpath='{.data.JWT_SECRET_KEY}'"
-    first_jwt = nas.succeed(jwt)
-    assert first_jwt, "setup-secrets generated no ghostfolio-secrets"
     setup_secrets(PLEX_KEY | SERVARR_KEYS)
     assert nas.succeed(secret.format("postgresql", "postgres-password")) == first, "setup-secrets replaced a password"
     assert nas.succeed(jwt) == first_jwt, "setup-secrets replaced ghostfolio's JWT secret"
@@ -164,16 +180,9 @@ with subtest("apps: the apps get their PostgreSQL passwords and databases, log i
             )
 
 with subtest("apps: docs serves the site with the system's values to pods with cluster egress, and no other pod"):
-    nas.wait_until_succeeds("k3s kubectl -n docs get certificate docs", timeout=600)
-    # Its certificate comes from ACME, which the VM can't reach: a self-signed issuer stands in
-    nas.succeed(
-        "k3s kubectl apply -f - <<'EOF'\n"
-        "apiVersion: cert-manager.io/v1\nkind: ClusterIssuer\nmetadata: {name: selfsigned}\nspec: {selfSigned: {}}\n"
-        "EOF"
-    )
-    nas.succeed(
-        "k3s kubectl -n docs patch certificate docs --type=merge -p '{\"spec\":{\"issuerRef\":{\"name\":\"selfsigned\"}}}'"
-    )
+    # Again, in case a pass of k3s over the manifests after the one above put the ACME issuer back
+    nas.succeed(selfsigned)
+    nas.succeed(docs_issuer)
     nas.wait_until_succeeds("k3s kubectl -n docs get secret docs-tls", timeout=300)
     nas.wait_until_succeeds("k3s kubectl -n docs rollout status deploy/docs --timeout=10s", timeout=600)
     ip = nas.wait_until_succeeds(
