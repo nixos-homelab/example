@@ -17,7 +17,6 @@ in
     inputs.homelab-networking.nixosModules.privacy-vpn
     inputs.homelab-networking.nixosModules.client-vpn
     inputs.homelab-networking.nixosModules.unifi
-    inputs.homelab-networking.nixosModules.routed-ippool
   ];
   config = {
     homelab.workloads.gatewayClassName = "cilium";
@@ -55,15 +54,11 @@ in
         };
         network-policies.enable = true;
       };
-      routed-ippool = {
-        enable = true;
-        lbIpBlock6.cidr = "${prefix}:0:45::/112";
-      };
       unifi = {
         enable = true;
         reservedIPs = [
-          "10.45.0.3"
-          "${prefix}:0:45:0:3"
+          "10.44.0.3"
+          "${prefix}:0:44:0:3"
         ];
       };
       plex = {
@@ -75,13 +70,10 @@ in
           "plex.${domain}"
           "plex-external.${domain}"
         ];
-        allowIngress = [
-          "local-lan"
-          "internet"
-        ];
       };
       client-vpn = {
         enable = true;
+        lbIpBlock6.cidr = "${prefix}:0:45::/112";
         groups.admins = {
           allowEgress = [
             "cluster"
