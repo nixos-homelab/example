@@ -1,5 +1,6 @@
 { inputs, ... }:
 {
+  lib,
   config,
   ...
 }:
@@ -20,22 +21,66 @@ in
   ];
   config = {
     homelab.workloads.gatewayClassName = "cilium";
-    # Plex reachable from the internet, through the router at the address of the home network
-    homelab.kubernetes.submodules.instances.plex.config.kubernetes.resources.dNSEndpoints.plex-external.spec.endpoints =
-      [
-        {
-          dnsName = "plex-external.${domain}";
-          recordTTL = 300;
-          recordType = "A";
-          targets = [ "203.0.113.10" ];
-        }
-        {
-          dnsName = "plex-external.${domain}";
-          recordTTL = 300;
-          recordType = "AAAA";
-          targets = [ "${prefix}:0:44:0:14" ];
-        }
-      ];
+    homelab.kubernetes.submodules.instances = {
+      unifi = lib.mkIf config.homelab.unifi.enable {
+        config.kubernetes.resources.services.unifi.metadata.annotations."lbipam.cilium.io/ips" =
+          "10.44.0.3,${prefix}:0:44:0:3";
+      };
+      client-vpn.config.kubernetes.resources.services.admins-vpn.metadata.annotations."lbipam.cilium.io/ips" =
+        "10.45.0.2,${prefix}:0:45:0:2";
+      # Plex reachable from the internet, through the router at the address of the home network: a Service of
+      # its own with a fixed address, the port open to every source, and a name for it in the certificate
+      plex = lib.mkIf config.homelab.plex.enable {
+        config = {
+          submodules.instances.plex.args.ports.web.from = [ "all" ];
+          kubernetes.resources = {
+            certificates.plex.spec.dnsNames = [ "plex-external.${domain}" ];
+            services.plex-external = {
+              metadata = {
+                labels."app.kubernetes.io/name" = "plex";
+                annotations = {
+                  "external-dns.alpha.kubernetes.io/hostname" = "plex.${domain}";
+                  "lbipam.cilium.io/ips" = "10.44.0.20,${prefix}:0:44:0:14";
+                };
+              };
+              spec = {
+                type = "LoadBalancer";
+                selector."app.kubernetes.io/name" = "plex";
+                ipFamilies = [
+                  "IPv4"
+                  "IPv6"
+                ];
+                ipFamilyPolicy = "RequireDualStack";
+                ports = {
+                  web = {
+                    port = 443;
+                    targetPort = 32400;
+                  };
+                  plex = {
+                    port = 32400;
+                    targetPort = 32400;
+                  };
+                };
+              };
+            };
+            dNSEndpoints.plex-external.spec.endpoints = [
+              {
+                dnsName = "plex-external.${domain}";
+                recordTTL = 300;
+                recordType = "A";
+                targets = [ "203.0.113.10" ];
+              }
+              {
+                dnsName = "plex-external.${domain}";
+                recordTTL = 300;
+                recordType = "AAAA";
+                targets = [ "${prefix}:0:44:0:14" ];
+              }
+            ];
+          };
+        };
+      };
+    };
     homelab = {
       cluster = {
         enableIPv4 = true;
@@ -54,23 +99,7 @@ in
         };
         network-policies.enable = true;
       };
-      unifi = {
-        enable = true;
-        reservedIPs = [
-          "10.44.0.3"
-          "${prefix}:0:44:0:3"
-        ];
-      };
-      plex = {
-        reservedIPs = [
-          "10.44.0.20"
-          "${prefix}:0:44:0:14"
-        ];
-        tlsDomains = [
-          "plex.${domain}"
-          "plex-external.${domain}"
-        ];
-      };
+      unifi.enable = true;
       client-vpn = {
         enable = true;
         lbIpBlock6.cidr = "${prefix}:0:45::/112";
@@ -79,13 +108,7 @@ in
             "cluster"
             "local-lan"
           ];
-          reservedIPs = [
-            "10.45.0.2"
-            "${prefix}:0:45:0:2"
-          ];
-          cidr4 = "10.16.189.0/24";
           gatewayIPv4 = "10.16.189.1/24";
-          cidr6 = "fd00:1234:5678::/48";
           gatewayIPv6 = "fd00:1234:5678::1/48";
           # The public half of the key setup-secrets asks for
           gatewayPublicKey = noKey;

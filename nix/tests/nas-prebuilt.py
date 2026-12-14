@@ -78,9 +78,8 @@ with subtest("k3s: the node comes up dual-stack and Ready"):
     nas.succeed(f"{node}='{{.spec.podCIDRs}}' | grep -q :")
 
 # The prebuilt VM doesn't enable setup-secrets' units; the NAS runs them on every deploy and boot. The first run as soon
-# as the node is Ready, and docs' certificate from a self-signed issuer, as its ACME issuer can't be reached from the VM:
-# the pods that wait for those Secrets come up while the subtests below wait on the network, instead of waiting on the
-# kubelet's retries after them
+# as the node is Ready: the pods that wait for those Secrets come up while the subtests below wait on the network,
+# instead of waiting on the kubelet's retries after them
 # Grafana's is off with the monitoring stack, see nas-prebuilt.nix
 users = ["forgejo", "ghostfolio", "immich", "prowlarr", "radarr", "sonarr"]
 for ns in ["postgresql", *users]:
@@ -91,19 +90,6 @@ first = nas.succeed(secret.format("postgresql", "postgres-password"))
 jwt = "k3s kubectl -n ghostfolio get secret ghostfolio-secrets -o jsonpath='{.data.JWT_SECRET_KEY}'"
 first_jwt = nas.succeed(jwt)
 assert first_jwt, "setup-secrets generated no ghostfolio-secrets"
-selfsigned = (
-    "k3s kubectl apply -f - <<'EOF'\n"
-    "apiVersion: cert-manager.io/v1\nkind: ClusterIssuer\nmetadata: {name: selfsigned}\nspec: {selfSigned: {}}\n"
-    "EOF"
-)
-docs_issuer = (
-    "k3s kubectl -n docs patch certificate docs --type=merge -p '{\"spec\":{\"issuerRef\":{\"name\":\"selfsigned\"}}}'"
-)
-nas.wait_until_succeeds("k3s kubectl -n docs get certificate docs", timeout=600)
-# cert-manager's webhook admits them once it's up
-nas.wait_until_succeeds(selfsigned, timeout=600)
-nas.wait_until_succeeds(docs_issuer, timeout=600)
-
 with subtest("networking: the host firewall opens the global ports to the LAN only, privacy-vpn's to any source"):
     ip = nas.succeed("ip -4 -o addr show eth1 | awk '{print $4}' | cut -d/ -f1").strip()
     # The LAN gets through once k3s listens and the policy is in place; pings are open to any source
@@ -180,15 +166,9 @@ with subtest("apps: the apps get their PostgreSQL passwords and databases, log i
             )
 
 with subtest("apps: docs serves the site with the system's values to pods with cluster egress, and no other pod"):
-    # Again, in case a pass of k3s over the manifests after the one above put the ACME issuer back
-    nas.succeed(selfsigned)
-    nas.succeed(docs_issuer)
-    nas.wait_until_succeeds("k3s kubectl -n docs get secret docs-tls", timeout=300)
     nas.wait_until_succeeds("k3s kubectl -n docs rollout status deploy/docs --timeout=10s", timeout=600)
-    ip = nas.wait_until_succeeds(
-        "k3s kubectl -n docs get svc docs-external -o jsonpath='{.status.loadBalancer.ingress[0].ip}' | grep .",
-        timeout=120,
-    ).strip()
+    # The Service, as the forgejo subtest does: in the VM Envoy answers every request through a Gateway with 403
+    ip = nas.succeed("k3s kubectl -n docs get svc docs -o jsonpath='{.spec.clusterIP}'").strip()
     # awk reads crictl's output to the end: an early exit would kill crictl with SIGPIPE, and pipefail fail the command
     utils = nas.succeed(
         "k3s crictl images | awk '$1 == \"cluster.local/utils\" && !found { print $1 \":\" $2; found = 1 }'"
@@ -205,13 +185,13 @@ with subtest("apps: docs serves the site with the system's values to pods with c
     )
     # The domain is set on this system, so its row carries the value, marked changed
     page = nas.wait_until_succeeds(
-        f"k3s kubectl -n default exec docs-probe -- curl -sfk -m 10 https://{ip}/shared/options/workloads/", timeout=60
+        f"k3s kubectl -n default exec docs-probe -- curl -sf -m 10 http://{ip}:8080/shared/options/workloads/", timeout=60
     )
     row = page[page.index('id="homelab.workloads.domain"'):]
     # Cell values carry break points (<wbr>) at their dots
     row = row[: row.index("</tr>")].replace("<wbr>", "")
     assert "nd-value nd-changed" in row and "example.org" in row, row
-    nas.fail(f"k3s kubectl -n default exec docs-stranger -- curl -sfk -m 5 https://{ip}/")
+    nas.fail(f"k3s kubectl -n default exec docs-stranger -- curl -sf -m 5 http://{ip}:8080/")
     nas.succeed("k3s kubectl -n default delete pod docs-probe docs-stranger --wait=false")
 
 with subtest("apps: every workload rolls out with Ready pods, every HTTPRoute is accepted with a backend that answers"):
