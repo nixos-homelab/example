@@ -40,9 +40,7 @@ in
     inputs.homelab-docs.nixosModules.docs
   ];
   config.homelab = {
-    docs.enable = true;
     homepage = {
-      enable = true;
       sections.Media = {
         sort = 10;
         layout.style = "row";
@@ -54,28 +52,17 @@ in
       sections.Networking.sort = 50;
       sections.Monitoring.sort = 60;
     };
-    redis.enable = true;
-    postgresql.enable = true;
-    syncthing.enable = true;
-    forgejo.enable = true;
-    immich.enable = true;
-    imap-backup = {
-      enable = true;
-      accounts.mail = {
-        username = "admin@example.org";
-        mirrorMode = true;
-        multiFetchSize = 10;
-        server = "imap.example.org";
-      };
+    imap-backup.accounts.mail = {
+      username = "admin@example.org";
+      mirrorMode = true;
+      multiFetchSize = 10;
+      server = "imap.example.org";
     };
     plex = {
-      enable = true;
       volumes."/mnt/media/movies".nfs = nfs "/mnt/media/movies";
       volumes."/mnt/media/tvshows".nfs = nfs "/mnt/media/tvshows";
     };
-    actualbudget.enable = true;
     ghostfolio = {
-      enable = true;
       importSchedule = "5,35 8-23 * * *";
       # The Sync ID of the budget, under Settings > Advanced in Actual, and which accounts in it go to which in Ghostfolio
       actualBudgetSyncId = "00000000-0000-0000-0000-000000000000";
@@ -87,29 +74,12 @@ in
         };
       };
     };
-    flood.enable = true;
     downloadClients.Flood.priority = 50;
-    rtorrent = {
-      enable = true;
-      downloadsVolume.nfs = nfs "/mnt/cluster/torrents";
-    };
-    sabnzbd = {
-      enable = true;
-      downloadsVolume.nfs = nfs "/mnt/cluster/usenet";
-    };
-    sonarr = {
-      enable = true;
-      volumes."/mnt/media/tvshows".nfs = nfs "/mnt/media/tvshows";
-    };
-    radarr = {
-      enable = true;
-      volumes."/mnt/media/movies".nfs = nfs "/mnt/media/movies";
-    };
-    prowlarr.enable = true;
-    mimir.enable = true;
-    loki.enable = true;
+    rtorrent.downloadsVolume.nfs = nfs "/mnt/cluster/torrents";
+    sabnzbd.downloadsVolume.nfs = nfs "/mnt/cluster/usenet";
+    sonarr.volumes."/mnt/media/tvshows".nfs = nfs "/mnt/media/tvshows";
+    radarr.volumes."/mnt/media/movies".nfs = nfs "/mnt/media/movies";
     grafana = {
-      enable = true;
       # A dashboard of your own, written with the builders of homelab-monitoring's lib.grafana
       dashboards.example.dashboard =
         with inputs.homelab-monitoring.lib.grafana;
@@ -129,9 +99,5 @@ in
         };
       homeDashboard = "example";
     };
-    alloy.enable = true;
-    node-exporter.enable = true;
-    smartctl-exporter.enable = true;
-    zfs-exporter.enable = true;
   };
 }

@@ -16,22 +16,17 @@ in
     inputs.homelab-networking.nixosModules.external-dns
   ];
   config = {
-    homelab = {
-      k3s.enable = true;
-      k8sss.enable = true;
-      cert-manager =
-        let
-          webhook-config = {
-            provider = "inwx";
-            secretName = "inwx-credentials";
-          };
-        in
-        {
-          enable = true;
-          acme-staging-issuer = { inherit webhook-config; };
-          acme-production-issuer = { inherit webhook-config; };
+    homelab.cert-manager =
+      let
+        webhook-config = {
+          provider = "inwx";
+          secretName = "inwx-credentials";
         };
-    };
+      in
+      {
+        acme-staging-issuer = { inherit webhook-config; };
+        acme-production-issuer = { inherit webhook-config; };
+      };
     homelab.workloads.acmeProvider = "letsencrypt-production";
     homelab.kubernetes.submodules.instances.external-dns.config.kubernetes.resources.deployments.external-dns.spec.template.spec.containers.external-dns-libdns-webhook.env =
       {

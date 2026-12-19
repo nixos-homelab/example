@@ -20,6 +20,14 @@ repository.
 - `nix/profiles/target/`: what differs between the hardware and the VMs.
 - `nix/profiles/installer/`: the installer ISO and a VM to run it in.
 
+A host runs the workloads it imports: each file in `nix/profiles/role/nas/`
+imports the ones of its area from the `nixosModules` of the homelab repos, and
+the options under `homelab.<workload>` only configure them. A workload brings
+the ones it depends on (Flood brings rtorrent, Plex and UniFi bring
+cert-manager), so the list names the main workloads and not every integration.
+`homelab.<workload>.enable = false` turns an imported one off, as the VM test
+does for UniFi and the monitoring stack.
+
 ## Run it
 
 The NAS in a VM, from a prebuilt disk image (log in as `admin`, password

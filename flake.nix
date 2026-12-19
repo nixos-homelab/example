@@ -7,6 +7,7 @@
       url = "github:hercules-ci/flake-parts";
       inputs.nixpkgs-lib.follows = "nixpkgs";
     };
+    import-tree.url = "github:denful/import-tree";
     hardware = {
       url = "github:nixos/nixos-hardware";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -59,6 +60,7 @@
       inputs.kube-generators.follows = "kube-generators";
       inputs.docs.follows = "docs";
       inputs.homelab-monitoring.follows = "homelab-monitoring";
+      inputs.import-tree.follows = "import-tree";
     };
     homelab-storage = {
       url = "github:nixos-homelab/storage";
@@ -70,6 +72,7 @@
       inputs.kube-generators.follows = "kube-generators";
       inputs.docs.follows = "docs";
       inputs.homelab-monitoring.follows = "homelab-monitoring";
+      inputs.import-tree.follows = "import-tree";
     };
     homelab-media = {
       url = "github:nixos-homelab/media";
@@ -83,6 +86,7 @@
       inputs.homelab-storage.follows = "homelab-storage";
       inputs.docs.follows = "docs";
       inputs.homelab-monitoring.follows = "homelab-monitoring";
+      inputs.import-tree.follows = "import-tree";
     };
     homelab-monitoring = {
       url = "github:nixos-homelab/monitoring";
@@ -95,6 +99,7 @@
       inputs.kube-generators.follows = "kube-generators";
       inputs.docs.follows = "docs";
       inputs.homelab-development.follows = "homelab-development";
+      inputs.import-tree.follows = "import-tree";
     };
     homelab-finance = {
       url = "github:nixos-homelab/finance";
@@ -108,6 +113,7 @@
       inputs.docs.follows = "docs";
       inputs.homelab-monitoring.follows = "homelab-monitoring";
       inputs.homelab-development.follows = "homelab-development";
+      inputs.import-tree.follows = "import-tree";
     };
     homelab-networking = {
       url = "github:nixos-homelab/networking";
@@ -119,6 +125,7 @@
       inputs.kube-generators.follows = "kube-generators";
       inputs.docs.follows = "docs";
       inputs.homelab-monitoring.follows = "homelab-monitoring";
+      inputs.import-tree.follows = "import-tree";
     };
     homelab-personal = {
       url = "github:nixos-homelab/personal";
@@ -131,6 +138,7 @@
       inputs.kube-generators.follows = "kube-generators";
       inputs.docs.follows = "docs";
       inputs.homelab-monitoring.follows = "homelab-monitoring";
+      inputs.import-tree.follows = "import-tree";
     };
     homelab-development = {
       url = "github:nixos-homelab/development";
@@ -143,6 +151,7 @@
       inputs.homelab-monitoring.follows = "homelab-monitoring";
       inputs.kube-generators.follows = "kube-generators";
       inputs.docs.follows = "docs";
+      inputs.import-tree.follows = "import-tree";
     };
     # The docs site in the cluster. nix-docs is `docs` here
     homelab-docs = {
@@ -160,6 +169,7 @@
       inputs.homelab-networking.follows = "homelab-networking";
       inputs.homelab-personal.follows = "homelab-personal";
       inputs.homelab-development.follows = "homelab-development";
+      inputs.import-tree.follows = "import-tree";
     };
     setup-secrets = {
       url = "github:andsens/nixos-setup-secrets";

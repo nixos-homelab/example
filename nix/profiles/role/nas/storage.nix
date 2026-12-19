@@ -30,7 +30,6 @@ in
     homelab = {
       k3s.dataDir = "/mnt/cluster/k3s";
       nfs-provisioner = {
-        enable = true;
         path = "/mnt/cluster/data";
         mountpointOwnership = {
           uid = cluster;

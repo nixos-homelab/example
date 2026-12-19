@@ -89,7 +89,6 @@ in
         svcCidr6 = "${prefix}:0:43::/112";
       };
       cilium = {
-        enable = true;
         firewall.enable = true;
         lbIpBlock6.cidr = "${prefix}:0:44::/112";
         cidr-groups = {
@@ -99,9 +98,7 @@ in
         };
         network-policies.enable = true;
       };
-      unifi.enable = true;
       client-vpn = {
-        enable = true;
         lbIpBlock6.cidr = "${prefix}:0:45::/112";
         groups.admins = {
           allowEgress = [
@@ -122,7 +119,6 @@ in
       };
       # The addresses ProtonVPN gives every client. The gateway is one of its servers
       privacy-vpn = {
-        enable = true;
         clientIP4 = "10.2.0.2";
         clientIP6 = "2a07:b944::2:2";
         gatewayIP4 = "10.2.0.1";
