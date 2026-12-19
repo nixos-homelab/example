@@ -22,6 +22,7 @@ in
     inputs.homelab-media.nixosModules.rtorrent
     inputs.homelab-media.nixosModules.sabnzbd
     inputs.homelab-media.nixosModules.sonarr
+    inputs.homelab-shared.nixosModules.homepage
     inputs.homelab-monitoring.nixosModules.alloy
     inputs.homelab-monitoring.nixosModules.grafana
     inputs.homelab-monitoring.nixosModules.loki
