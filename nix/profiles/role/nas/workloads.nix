@@ -87,11 +87,8 @@ in
         };
       };
     };
-    flood = {
-      enable = true;
-      integrations.sonarr.settings.priority = 50;
-      integrations.radarr.settings.priority = 50;
-    };
+    flood.enable = true;
+    downloadClients.Flood.priority = 50;
     rtorrent = {
       enable = true;
       downloadsVolume.nfs = nfs "/mnt/cluster/torrents";
