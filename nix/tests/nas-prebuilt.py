@@ -261,8 +261,6 @@ with subtest("apps: every workload rolls out with Ready pods, every HTTPRoute is
     # CronJob's Jobs carry the schedule time)
     expected_failed = {
         "plex/configure": "plex is down, see expected_down",
-        "plex/integrate-radarr": "plex is down, see expected_down",
-        "plex/integrate-sonarr": "plex is down, see expected_down",
         "radarr/notification-targets": "needs PLEX_API_KEY, a key read from the running Plex, see expected_down",
         "sonarr/notification-targets": "needs PLEX_API_KEY, a key read from the running Plex, see expected_down",
         "ghostfolio/sync-accounts-": "needs GHOSTFOLIO_TOKEN, a token made in Ghostfolio's UI",
