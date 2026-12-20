@@ -118,6 +118,12 @@ in
           inherit pkgs;
           lockFile = ../flake.lock;
         };
+        # The follows that flake-edit derives from the lock
+        checks.flake-follows = inputs.homelab-shared.lib.checks.flakeFollows {
+          inherit pkgs;
+          flake = ../flake.nix;
+          lockFile = ../flake.lock;
+        };
         # Dead Nix code. Pattern names stay: modules take { config, lib, pkgs, ... } whether they use them or not
         checks.deadnix = pkgs.runCommand "deadnix" { nativeBuildInputs = [ pkgs.deadnix ]; } ''
           deadnix --fail --no-lambda-pattern-names ${self}

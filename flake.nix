@@ -62,6 +62,7 @@
       inputs.homelab-monitoring.follows = "homelab-monitoring";
       inputs.homelab-networking.follows = "homelab-networking";
       inputs.import-tree.follows = "import-tree";
+      inputs.kubenix.inputs.devshell.follows = "devshell";
     };
     homelab-storage = {
       url = "github:nixos-homelab/storage";
