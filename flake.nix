@@ -60,6 +60,7 @@
       inputs.kube-generators.follows = "kube-generators";
       inputs.docs.follows = "docs";
       inputs.homelab-monitoring.follows = "homelab-monitoring";
+      inputs.homelab-networking.follows = "homelab-networking";
       inputs.import-tree.follows = "import-tree";
     };
     homelab-storage = {
