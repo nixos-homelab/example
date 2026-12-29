@@ -69,6 +69,13 @@ test driver (`nix/tests/nas-prebuilt.py`) and checks storage, networking, k3s,
 the apps and a reboot. It needs KVM and takes the better part of an hour when
 the system changed. CI runs both.
 
+The driver owns the boot sequence, network topology and reboot. The suite
+in `nix/flake-module.nix` loads application checks from the locked inputs.
+For example, the Forgejo push test lives in
+`development/nix/modules/forgejo/test-nas.py`. To try a change to it from
+a sibling checkout, run
+`nix build -L --no-link .#nixosTests.nas-prebuilt --override-input homelab-development ../development`.
+
 To work on the tests, keep the VM running and send it scripts from the
 devshell:
 

@@ -1,6 +1,5 @@
 import json
 import re
-import shlex
 
 datasets = {
     "cluster": ["k3s", "data", "torrents", "usenet"],
@@ -27,12 +26,6 @@ def check_pools():
         for child in children:
             got = nas.succeed(f"findmnt -no SOURCE /mnt/{pool}/{child}").strip()
             assert got == f"{pool}/{child}", (child, got)
-
-
-# Plex never becomes available here (see expected_down), so its API key, read from the workload, can't be fetched
-PLEX_KEY = frozenset({"PLEX_API_KEY"})
-# The servarr apps wait for their databases, which the first runs make, so their keys may not be readable yet
-SERVARR_KEYS = frozenset({"PROWLARR_API_KEY", "RADARR_API_KEY", "SABNZBD_API_KEY", "SONARR_API_KEY"})
 
 
 def setup_secrets(waiting_for=PLEX_KEY):
@@ -81,15 +74,13 @@ with subtest("k3s: the node comes up dual-stack and Ready"):
 # as the node is Ready: the pods that wait for those Secrets come up while the subtests below wait on the network,
 # instead of waiting on the kubelet's retries after them
 # Grafana's is off with the monitoring stack, see nas-prebuilt.nix
-users = ["forgejo", "ghostfolio", "immich", "prowlarr", "radarr", "sonarr"]
+users = ["forgejo", "ghostfolio", "immich", *SERVARR]
 for ns in ["postgresql", *users]:
     nas.wait_until_succeeds(f"k3s kubectl get namespace {ns}", timeout=600)
 setup_secrets(PLEX_KEY | SERVARR_KEYS)
-secret = "k3s kubectl -n {} get secret {} -o jsonpath='{{.data.password}}' | base64 -d"
-first = nas.succeed(secret.format("postgresql", "postgres-password"))
-jwt = "k3s kubectl -n ghostfolio get secret ghostfolio-secrets -o jsonpath='{.data.JWT_SECRET_KEY}'"
-first_jwt = nas.succeed(jwt)
-assert first_jwt, "setup-secrets generated no ghostfolio-secrets"
+first = postgres_password()
+first_jwt = ghostfolio_jwt()
+
 with subtest("networking: the host firewall opens the global ports to the LAN only, privacy-vpn's to any source"):
     ip = nas.succeed("ip -4 -o addr show eth1 | awk '{print $4}' | cut -d/ -f1").strip()
     # The LAN gets through once k3s listens and the policy is in place; pings are open to any source
@@ -129,70 +120,12 @@ with subtest("storage: the NFS exports admit loopback only"):
     nas.fail(f"timeout 60 mount -t nfs {ip}:/mnt/cluster/data /tmp/nfs")
 
 with subtest("apps: the apps get their PostgreSQL passwords and databases, log in and hold their schemas"):
-    pg = "k3s kubectl -n postgresql"
-    # Each with a second database of the same user, for its log
-    servarr = ["prowlarr", "radarr", "sonarr"]
     setup_secrets(PLEX_KEY | SERVARR_KEYS)
-    assert nas.succeed(secret.format("postgresql", "postgres-password")) == first, "setup-secrets replaced a password"
-    assert nas.succeed(jwt) == first_jwt, "setup-secrets replaced ghostfolio's JWT secret"
-    for user in users:
-        # The consumer's copy in its own namespace
-        theirs = secret.format(user, "postgresql-password")
-        nas.succeed(f"cmp <({secret.format('postgresql', user + '-password')}) <({theirs})")
-    # Available, not `rollout status`: the pods waited for the Secrets setup-secrets makes above, which on a slow host
-    # comes after the Deployments' 10 minutes of progress deadline, and past that `rollout status` only fails
-    available = "wait deploy/{} --for=condition=Available --timeout=10s"
-    nas.wait_until_succeeds(f"{pg} {available.format('postgresql')}", timeout=600)
-    for db in users + [f"{app}-log" for app in servarr]:
-        nas.wait_until_succeeds(f"{pg} wait job/create-{db}-db --for=condition=Complete --timeout=10s", timeout=600)
+    check_ghostfolio_jwt(first_jwt)
+    check_postgres_users(users, [f"{app}-log" for app in SERVARR], first)
+    check_servarr_schemas()
 
-    # The apps log in with their copy of the password
-    for user in users:
-        try:
-            nas.wait_until_succeeds(f"k3s kubectl -n {user} {available.format(user)}", timeout=900)
-        except Exception:
-            nas.execute(
-                f"k3s kubectl -n {user} describe pods | tail -40 >&2;"
-                f" k3s kubectl -n {user} logs deploy/{user} --all-containers --previous --tail=60 >&2;"
-                f" k3s kubectl -n {user} logs deploy/{user} --all-containers --tail=60 >&2"
-            )
-            raise
-    # Both databases of each app hold its schema, the log database a hyphen in its name
-    for app in servarr:
-        for db in [app, f"{app}-log"]:
-            nas.succeed(
-                f"{pg} exec deploy/postgresql -- psql -h /run/postgresql -U postgres -d {db} -tAc"
-                " 'SELECT 1 FROM \"VersionInfo\" LIMIT 1' | grep -qx 1"
-            )
-
-with subtest("apps: docs serves the site with the system's values to pods with cluster egress, and no other pod"):
-    nas.wait_until_succeeds("k3s kubectl -n docs rollout status deploy/docs --timeout=10s", timeout=600)
-    # The Service, as the forgejo subtest does: in the VM Envoy answers every request through a Gateway with 403
-    ip = nas.succeed("k3s kubectl -n docs get svc docs -o jsonpath='{.spec.clusterIP}'").strip()
-    # awk reads crictl's output to the end: an early exit would kill crictl with SIGPIPE, and pipefail fail the command
-    utils = nas.succeed(
-        "k3s crictl images | awk '$1 == \"cluster.local/utils\" && !found { print $1 \":\" $2; found = 1 }'"
-    ).strip()
-    assert utils, "no cluster.local/utils image"
-    probe = "trap exit TERM; sleep 600 & wait"
-    nas.succeed(
-        f"k3s kubectl -n default run docs-probe --image={utils} --image-pull-policy=Never"
-        f" --labels=cluster.local/cluster-egress=allow --command -- bash -c '{probe}'"
-    )
-    nas.succeed(f"k3s kubectl -n default run docs-stranger --image={utils} --image-pull-policy=Never --command -- bash -c '{probe}'")
-    nas.wait_until_succeeds(
-        "k3s kubectl -n default wait pod/docs-probe pod/docs-stranger --for=condition=Ready --timeout=10s", timeout=120
-    )
-    # The domain is set on this system, so its row carries the value, marked changed
-    page = nas.wait_until_succeeds(
-        f"k3s kubectl -n default exec docs-probe -- curl -sf -m 10 http://{ip}:8080/shared/options/workloads/", timeout=60
-    )
-    row = page[page.index('id="homelab.workloads.domain"'):]
-    # Cell values carry break points (<wbr>) at their dots
-    row = row[: row.index("</tr>")].replace("<wbr>", "")
-    assert "nd-value nd-changed" in row and "example.org" in row, row
-    nas.fail(f"k3s kubectl -n default exec docs-stranger -- curl -sf -m 5 http://{ip}:8080/")
-    nas.succeed("k3s kubectl -n default delete pod docs-probe docs-stranger --wait=false")
+check_docs()
 
 with subtest("apps: every workload rolls out with Ready pods, every HTTPRoute is accepted with a backend that answers"):
     # admins-vpn needs its WireGuard key, which setup-secrets asks for; any 32 bytes make one. What client-vpn does with
@@ -297,40 +230,7 @@ with subtest("apps: every workload rolls out with Ready pods, every HTTPRoute is
         )
     assert not failed, f"Jobs that didn't complete: {sorted(failed)}"
 
-with subtest("development: Forgejo's admin logs in, a repo takes pushes over HTTP and over SSH on its Gateway's port 22"):
-    fj = "k3s kubectl -n forgejo"
-    password = nas.succeed(f"{fj} get secret forgejo-secrets -o jsonpath='{{.data.ADMIN_PASSWORD}}' | base64 -d")
-    # Over HTTP to the Service: in the VM Envoy answers every request through a Gateway with 403 (Cilium denies it)
-    web = nas.succeed(f"{fj} get svc forgejo -o jsonpath='{{.spec.clusterIP}}'").strip() + ":3000"
-    curl = f"curl -sf -u forgejo-admin:{password} -H 'Content-Type: application/json'"
-    api = f"http://{web}/api/v1"
-    assert json.loads(nas.succeed(f"{curl} {api}/user"))["login"] == "forgejo-admin"
-    nas.succeed(f"{curl} -X POST -d '{{\"name\":\"test\"}}' {api}/user/repos")
-    git = "git -C /tmp/repo -c user.name=test -c user.email=test@example.org"
-
-    def pushed(_):
-        """Whether the forge's main is the local HEAD, which it records after the push returns"""
-        status, branch = nas.execute(f"{curl} {api}/repos/forgejo-admin/test/branches/main")
-        head = nas.succeed(f"{git} rev-parse HEAD").strip()
-        return status == 0 and json.loads(branch)["commit"]["id"] == head
-
-    nas.succeed(
-        f"git init -q -b main /tmp/repo && {git} commit -q --allow-empty -m http"
-        f" && {git} push -q http://forgejo-admin:{password}@{web}/forgejo-admin/test.git main"
-    )
-    retry(pushed, timeout_seconds=60)
-    # The TCPRoute: Cilium balances port 22 of the Gateway's address to the built-in SSH server, past Envoy
-    addresses = nas.succeed(f"{fj} get gateway forgejo -o jsonpath='{{.status.addresses[*].value}}'").split()
-    ip = next(a for a in addresses if ":" not in a)
-    nas.succeed("ssh-keygen -q -t ed25519 -N '' -f /tmp/forgejo-ssh")
-    key = json.dumps({"title": "test", "key": nas.succeed("cat /tmp/forgejo-ssh.pub").strip()})
-    nas.succeed(f"{curl} -X POST -d {shlex.quote(key)} {api}/user/keys")
-    ssh = "ssh -i /tmp/forgejo-ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
-    nas.succeed(
-        f"{git} commit -q --allow-empty -m ssh"
-        f" && GIT_SSH_COMMAND='{ssh}' {git} push -q git@{ip}:forgejo-admin/test.git main"
-    )
-    retry(pushed, timeout_seconds=60)
+check_forgejo()
 
 with subtest("shutdown: a reboot drains the node first, leaving no Failed pods and no cordon"):
     # What has to survive the reboot on the cluster pool
@@ -362,4 +262,3 @@ with subtest("storage: after a reboot the pools import from the cache, keys load
             nas.succeed(f"systemctl is-active mnt-{pool}-{child}.mount")
     check_pools()
     nas.succeed("test -f /mnt/cluster/data/reboot-marker")
-

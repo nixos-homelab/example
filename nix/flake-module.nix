@@ -151,7 +151,15 @@ in
             # unifi's mongodb is unfree, so cache.nixos.org doesn't have it and it takes hours to build
             { homelab.unifi.enable = lib.mkForce false; }
           ];
-          testScript = builtins.readFile ./tests/prelude.py + builtins.readFile ./tests/nas-prebuilt.py;
+          testScript = lib.concatMapStringsSep "\n" builtins.readFile [
+            ./tests/prelude.py
+            (inputs.homelab-storage + "/nix/modules/postgresql/test-nas.py")
+            (inputs.homelab-finance + "/nix/modules/ghostfolio/test-nas.py")
+            (inputs.homelab-media + "/nix/modules/test-servarr.py")
+            (inputs.homelab-docs + "/nix/modules/docs/test-nas.py")
+            (inputs.homelab-development + "/nix/modules/forgejo/test-nas.py")
+            ./tests/nas-prebuilt.py
+          ];
           imports = [ ./tests/nas-prebuilt.nix ];
         };
       };
