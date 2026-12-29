@@ -10,6 +10,9 @@ in
 {
   # The host firewall's LAN is the test VLAN's lower half: lan and the nas get .1 and .2, outside sits above it
   nodes.nas.homelab.cilium.cidr-groups.localLANCIDR4 = lib.mkForce "192.168.1.0/25";
+  # Cold-starting every workload together skews the agent's estimate of endpoint creation time.
+  # Keep the initial rate and concurrency to reduce 429s while the first pods wait for BPF compilation.
+  nodes.nas.homelab.cilium.extraConfig.apiRateLimit = "endpoint-create=auto-adjust:false";
   # The CPUs of a public runner, or up to 8 on a host with more: the last -smp counts. More vCPUs than the host has
   # stall the guest under nested KVM
   nodes.nas.virtualisation.cores = lib.mkForce 4;
